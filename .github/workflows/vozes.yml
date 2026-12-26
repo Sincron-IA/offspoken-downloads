@@ -1,0 +1,23 @@
+name: vozes
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  copiar:
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+    steps:
+      - run: |
+          set -e
+          B=https://huggingface.co/mudler
+          curl -fL --retry 5 -O $B/parakeet-cpp-gguf/resolve/main/tdt-0.6b-v3-q8_0.gguf
+          curl -fL --retry 5 -O $B/parakeet-cpp-gguf/resolve/main/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf
+          curl -fL --retry 5 -O $B/parakeet-cpp-gguf/resolve/main/nemotron-3-diarization-q8_0.gguf
+          curl -fL --retry 5 -O $B/voice-detect-gguf/resolve/main/wespeaker-resnet34-voxceleb.gguf
+          printf '%s\n' \
+            '4d69a4a6683f4f2d952bad794c1357ca6eb628027695b4699c5a9ad4cd07d757  tdt-0.6b-v3-q8_0.gguf' \
+            'ba2f13eccd4a5245be728f77e6149bd6a4fdcdd133ff2e08ac6005bcef7a99f1  nemotron-3.5-asr-streaming-0.6b-q8_0.gguf' \
+            '76c5bb1fb20d82706142ad32769b7ab496d2458489473a000fd7074c52ceec22  nemotron-3-diarization-q8_0.gguf' \
+            '72040372494eafec299836bc1977cfc13c603cb486674ed59b0f4c03758d29da  wespeaker-resnet34-voxceleb.gguf' > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          gh release view vozes-1 || gh release create vozes-1 --prerelease --latest=false --title 'Voice models 1' --notes 'Backup copy of the voice models used by Offspoken. See the README for sources and licences.'
+          gh release upload vozes-1 *.gguf SHA256SUMS --clobber
